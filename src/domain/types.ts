@@ -1,0 +1,251 @@
+// Modelo de datos de la app (sección 5 del planning).
+// Regla clave: TODOS los pesos se guardan en kg. La unidad (kg/lb) solo afecta a cómo se muestran.
+
+export type Unit = 'kg' | 'lb'
+
+/** Nivel de esfuerzo de la escala de 5 colores (1 = Fácil … 5 = Fallo). */
+export type EffortLevelId = 1 | 2 | 3 | 4 | 5
+
+export interface EffortLevel {
+  level: EffortLevelId
+  name: string
+  color: string
+  /** Repeticiones en reserva que usa el cálculo del 1RM estimado. */
+  rir: number
+  description: string
+}
+
+export type EquipmentStatus = 'si' | 'probable' | 'sin_confirmar' | 'no'
+
+export type EquipmentId =
+  | 'barra'
+  | 'rack'
+  | 'tarima'
+  | 'banco'
+  | 'banco_inclinado'
+  | 'mancuernas'
+  | 'barra_ez'
+  | 'polea'
+  | 'cuerda_polea'
+  | 'jalon'
+  | 'prensa'
+  | 'curl_femoral_tumbado'
+  | 'extension_cuadriceps'
+  | 'barra_dominadas'
+  | 'paralelas'
+  | 'asistencia'
+  | 'remo_ergometro'
+  | 'bici'
+  | 'cinta'
+  | 'trineo'
+  | 'cajon'
+  | 'kettlebell'
+  | 'rueda_abdominal'
+  | 'correas'
+
+export interface EquipmentItem {
+  id: EquipmentId
+  name: string
+  status: EquipmentStatus
+}
+
+export type MovementPattern =
+  | 'sentadilla'
+  | 'bisagra'
+  | 'empuje_horizontal'
+  | 'empuje_vertical'
+  | 'tiron_horizontal'
+  | 'tiron_vertical'
+  | 'unilateral'
+  | 'aislamiento'
+  | 'core'
+  | 'carga'
+  | 'potencia'
+  | 'cardio'
+  | 'prehab'
+
+export type ExerciseRole = 'principal' | 'secundario' | 'accesorio' | 'core' | 'cardio' | 'prehab'
+
+/**
+ * Cómo se interpreta la carga:
+ * - externo: peso en la barra/máquina/mancuerna
+ * - corporal: solo peso corporal (progresa por reps)
+ * - asistido: el peso registrado es la ASISTENCIA (menos = más difícil)
+ * - cardio: tiempo / distancia / calorías
+ */
+export type LoadType = 'externo' | 'corporal' | 'asistido' | 'cardio'
+
+export interface Exercise {
+  id: string
+  name: string
+  pattern: MovementPattern
+  role: ExerciseRole
+  loadType: LoadType
+  /** Todo el material necesario (si falta alguno, se propone una alternativa). */
+  equipment: EquipmentId[]
+  /** Unidad con la que se muestra por defecto. */
+  defaultUnit: Unit
+  /** Salto mínimo de peso en cada unidad (para redondear sugerencias). */
+  step: { kg: number; lb: number }
+  /** El peso indicado es por mano/lado (mancuernas, granjero). */
+  perHand?: boolean
+  /** Ejercicios que pueden sustituirlo (mismo patrón de movimiento). */
+  alternatives: string[]
+  /** Necesita barras de seguridad o spotter. */
+  needsSafety?: boolean
+  /** Carga el codo (agarre fuerte / extensión de muñeca): se ajusta si hay molestias. */
+  elbowSensitive?: boolean
+  /** Usar correas cuando el agarre limite. */
+  useStraps?: boolean
+  notes?: string
+}
+
+/** Esquema de series de un hueco de la sesión. */
+export type SetScheme =
+  /** Lo decide el bloque actual (ejercicios principales). */
+  | { mode: 'segun_bloque' }
+  | { mode: 'fijo'; sets: number; reps: number; target: EffortLevelId }
+  | { mode: 'top_backoff'; topReps: number; backoffSets: number; backoffReps: number; backoffPct: number; target: EffortLevelId }
+  | { mode: 'doble_progresion'; sets: number; repMin: number; repMax: number; target: EffortLevelId }
+  | { mode: 'max_reps'; sets: number; repMin?: number; repMax?: number }
+  | { mode: 'tiempo'; sets: number; seconds: number }
+  | { mode: 'distancia'; sets: number; meters: number }
+  | { mode: 'intervalos'; rounds: number; workSec: number; restSec: number; extraMin?: number }
+  | { mode: 'continuo'; minutes: number; zone: 'z2' | 'sostenido' }
+  | { mode: 'circuito'; minutes: number; format: 'AMRAP' | 'EMOM'; exerciseIds: string[] }
+  | { mode: 'test'; description: string }
+
+export interface SessionSlot {
+  exerciseId: string
+  scheme: SetScheme
+  /** Descanso entre series, en segundos. */
+  restSec?: number
+  note?: string
+}
+
+export type SessionTemplateId = 'PA' | 'TA' | 'PB' | 'TB' | 'F'
+
+export interface SessionTemplate {
+  id: SessionTemplateId
+  name: string
+  focus: string
+  durationMin: [number, number]
+  /** Se puede saltar si esa semana solo vas 4 días. */
+  optional?: boolean
+  slots: SessionSlot[]
+}
+
+export interface Block {
+  id: string
+  name: string
+  weeks: [number, number]
+  /** Esquema por defecto de los ejercicios principales en este bloque. */
+  mainScheme: SetScheme
+  /** Excepciones por ejercicio (p. ej. peso muerto 3×6 en reentrada). */
+  mainOverrides?: Record<string, SetScheme>
+  deload?: boolean
+  description: string
+}
+
+export interface ProgramTemplate {
+  id: string
+  name: string
+  totalWeeks: number
+  /** Orden de la rotación: la app propone siempre la siguiente. */
+  rotation: SessionTemplateId[]
+  sessions: SessionTemplate[]
+  blocks: Block[]
+}
+
+/** Estado vivo de cada ejercicio (lo irá actualizando el motor de progresión). */
+export interface ExerciseState {
+  exerciseId: string
+  /** Peso sugerido para la próxima vez, en kg (null = calibrar el primer día). */
+  nextWeightKg: number | null
+  /** Para ejercicios asistidos: asistencia sugerida en kg (null = calibrar). */
+  nextAssistanceKg?: number | null
+  /** 1RM estimado de entrenamiento, en kg. */
+  e1rmKg?: number
+  failStreak: number
+  lastDate?: string
+  /** Unidad elegida con el botón kg/lb (se recuerda por ejercicio). */
+  displayUnit: Unit
+  /** Nota sobre la carga (p. ej. "discos añadidos a la barra EZ"). */
+  loadNote?: string
+}
+
+export type SessionStatus = 'en_curso' | 'completada'
+
+export interface Readiness {
+  sleep: number
+  energy: number
+  soreness: number
+}
+
+export type PainArea = 'codo' | 'hombro' | 'lumbar' | 'rodilla' | 'otro'
+
+export interface SessionLog {
+  id?: number
+  templateId: SessionTemplateId
+  date: string
+  status: SessionStatus
+  readiness?: Readiness
+  pains: PainArea[]
+  durationMin?: number
+  notes?: string
+}
+
+export interface SetLog {
+  id?: number
+  sessionId: number
+  exerciseId: string
+  setIndex: number
+  kind: 'calentamiento' | 'efectiva'
+  weightKg?: number
+  assistanceKg?: number
+  reps?: number
+  level?: EffortLevelId
+  seconds?: number
+  meters?: number
+  calories?: number
+  note?: string
+}
+
+export interface BodyWeightLog {
+  id?: number
+  date: string
+  kg: number
+}
+
+export interface Benchmark {
+  id?: number
+  exerciseId: string
+  source: 'hoja' | 'objetivo'
+  label: string
+  weightKg: number
+  reps: number
+  level?: EffortLevelId
+}
+
+export interface Profile {
+  age: number
+  weightKg: number
+  targetWeightKg: number
+  monthsOff: number
+  injuries: string[]
+  sessionMinutes: [number, number]
+}
+
+export interface Settings {
+  id: 'main'
+  /** Versión de los datos iniciales cargados (para futuras actualizaciones del catálogo). */
+  seedVersion: number
+  profile: Profile
+  defaultUnit: Unit
+  programId: string
+  /** Fecha de inicio del programa (ISO). Se fija al hacer la primera sesión. */
+  startDate?: string
+  /** Posición en la rotación de sesiones. */
+  rotationIndex: number
+  effortScale: EffortLevel[]
+}

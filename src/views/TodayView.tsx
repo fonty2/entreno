@@ -1,0 +1,63 @@
+import { useState } from 'react'
+import { SlotRow } from '../components/SlotRow'
+import { blockForWeek, currentWeek, nextSession } from '../domain/program'
+import type { SessionTemplateId } from '../domain/types'
+import type { AppData } from '../hooks/useAppData'
+
+export function TodayView({ data }: { data: AppData }) {
+  const { program, settings } = data
+  const week = currentWeek(program, settings.startDate)
+  const block = blockForWeek(program, week)
+  const suggested = nextSession(program, settings.rotationIndex)
+  const [picked, setPicked] = useState<SessionTemplateId | null>(null)
+  const session = program.sessions.find((s) => s.id === (picked ?? suggested.id)) ?? suggested
+
+  return (
+    <section>
+      <header className="page-head">
+        <p className="eyebrow">
+          Semana {week} de {program.totalWeeks} · {block.name}
+          {block.deload && ' (descarga)'}
+        </p>
+        <h1>{session.name}</h1>
+        <p className="sub">
+          {session.focus} · {session.durationMin[0]}–{session.durationMin[1]} min
+          {session.optional && ' · opcional si esta semana vas 4 días'}
+        </p>
+      </header>
+
+      <div className="chips" role="tablist" aria-label="Elegir sesión">
+        {program.rotation.map((id) => {
+          const s = program.sessions.find((x) => x.id === id)!
+          return (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={session.id === id}
+              className={`chip ${session.id === id ? 'active' : ''}`}
+              onClick={() => setPicked(id === suggested.id ? null : id)}
+            >
+              {s.name}
+              {id === suggested.id && <span className="dot" aria-label="toca hoy" />}
+            </button>
+          )
+        })}
+      </div>
+
+      <p className="block-desc">{block.description}</p>
+
+      <ol className="slots">
+        {session.slots.map((slot, i) => (
+          <SlotRow key={`${slot.exerciseId}-${i}`} slot={slot} block={block} data={data} />
+        ))}
+      </ol>
+
+      <div className="sticky-cta">
+        <button className="cta" disabled>
+          Empezar sesión
+        </button>
+        <p className="cta-hint">El registro de series llega en el paso 2.</p>
+      </div>
+    </section>
+  )
+}
