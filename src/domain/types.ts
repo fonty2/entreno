@@ -184,11 +184,65 @@ export interface Readiness {
 
 export type PainArea = 'codo' | 'hombro' | 'lumbar' | 'rodilla' | 'otro'
 
+/** Qué se apunta en cada serie según el tipo de ejercicio. */
+export type SetInput =
+  | 'peso_reps' // peso (o asistencia) + reps
+  | 'reps' // solo reps (peso corporal)
+  | 'tiempo' // segundos (plancha)
+  | 'distancia' // metros + peso (trineo)
+  | 'cardio' // minutos (+ distancia/calorías opcionales)
+  | 'rondas' // rondas completadas (intervalos, circuitos)
+
+/** Serie planificada al empezar la sesión (lo que se precarga en pantalla). */
+export interface PlannedSet {
+  /** 'top' y 'backoff' solo en esquemas top + back-off. */
+  tag?: 'top' | 'backoff'
+  /** Reps objetivo (las que se precargan). */
+  reps?: number
+  /** Rango de reps (doble progresión / máximo de reps). */
+  repRange?: [number, number]
+  /** Máximo de reps: la cifra la pones tú. */
+  maxReps?: boolean
+  /** Nivel de esfuerzo objetivo. */
+  target?: EffortLevelId
+  /** Peso en kg (o asistencia, si el ejercicio es asistido). null = calibrar. */
+  weightKg?: number | null
+  seconds?: number
+  meters?: number
+  minutes?: number
+  rounds?: number
+}
+
+/** Ejercicio de la sesión con sus series planificadas. */
+export interface PlannedExercise {
+  /** Posición en la plantilla: distingue p. ej. la bici de calentamiento de la del final. */
+  slotIndex: number
+  exerciseId: string
+  input: SetInput
+  /** Texto del esquema, p. ej. "3×8 · Controlado". */
+  schemeText: string
+  restSec: number
+  note?: string
+  /** Ejercicios del circuito (solo en circuitos). */
+  circuit?: string[]
+  sets: PlannedSet[]
+}
+
 export interface SessionLog {
   id?: number
   templateId: SessionTemplateId
+  /** Día (AAAA-MM-DD). */
   date: string
   status: SessionStatus
+  /** Momento de inicio y fin (ISO). */
+  startedAt?: string
+  endedAt?: string
+  week?: number
+  blockId?: string
+  /** Plan congelado al empezar: no cambia aunque se actualicen los pesos a mitad de sesión. */
+  plan?: PlannedExercise[]
+  /** Ejercicios saltados (por slotIndex). */
+  skipped?: number[]
   readiness?: Readiness
   pains: PainArea[]
   durationMin?: number
@@ -199,6 +253,8 @@ export interface SetLog {
   id?: number
   sessionId: number
   exerciseId: string
+  /** Hueco de la sesión al que pertenece (ver PlannedExercise.slotIndex). */
+  slotIndex?: number
   setIndex: number
   kind: 'calentamiento' | 'efectiva'
   weightKg?: number
@@ -208,6 +264,9 @@ export interface SetLog {
   seconds?: number
   meters?: number
   calories?: number
+  rounds?: number
+  /** Momento en que se apuntó (ISO). */
+  at?: string
   note?: string
 }
 

@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { SlotRow } from '../components/SlotRow'
+import { db } from '../db/db'
+import { startSession } from '../db/sessions'
 import { blockForWeek, currentWeek, nextSession } from '../domain/program'
+import { buildSessionPlan } from '../domain/sessionPlan'
 import type { SessionTemplateId } from '../domain/types'
 import type { AppData } from '../hooks/useAppData'
 import { useOfflineStatus } from '../hooks/useOfflineStatus'
@@ -11,8 +14,20 @@ export function TodayView({ data }: { data: AppData }) {
   const block = blockForWeek(program, week)
   const suggested = nextSession(program, settings.rotationIndex)
   const [picked, setPicked] = useState<SessionTemplateId | null>(null)
-  const offline = useOfflineStatus()
   const session = program.sessions.find((s) => s.id === (picked ?? suggested.id)) ?? suggested
+  const offline = useOfflineStatus()
+  const [starting, setStarting] = useState(false)
+
+  const start = async () => {
+    if (starting) return
+    setStarting(true)
+    try {
+      const plan = buildSessionPlan(session, block, data.exercises, data.states, settings.effortScale)
+      await startSession(db, { templateId: session.id, week, blockId: block.id, plan })
+    } finally {
+      setStarting(false)
+    }
+  }
 
   return (
     <section>
@@ -61,10 +76,10 @@ export function TodayView({ data }: { data: AppData }) {
       </ol>
 
       <div className="sticky-cta">
-        <button className="cta" disabled>
-          Empezar sesión
+        <button className="cta" onClick={start} disabled={starting}>
+          Empezar {session.name}
         </button>
-        <p className="cta-hint">El registro de series llega en el paso 2.</p>
+        <p className="cta-hint">Los pesos y las reps vendrán precargados: tú solo confirmas y eliges el color.</p>
       </div>
     </section>
   )

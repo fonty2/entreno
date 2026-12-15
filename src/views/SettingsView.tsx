@@ -1,3 +1,4 @@
+import { BackupSection } from '../components/BackupSection'
 import { db } from '../db/db'
 import type { EquipmentStatus, Profile, Unit } from '../domain/types'
 import type { AppData } from '../hooks/useAppData'
@@ -98,6 +99,9 @@ export function SettingsView({ data }: { data: AppData }) {
           </li>
         ))}
       </ul>
+
+      <h2>Copia de seguridad</h2>
+      <BackupSection />
 
       <h2>Modo sin conexión</h2>
       <p className={`offline-status offline-${offline}`} role="status">
