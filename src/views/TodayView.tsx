@@ -3,6 +3,7 @@ import { SlotRow } from '../components/SlotRow'
 import { blockForWeek, currentWeek, nextSession } from '../domain/program'
 import type { SessionTemplateId } from '../domain/types'
 import type { AppData } from '../hooks/useAppData'
+import { useOfflineStatus } from '../hooks/useOfflineStatus'
 
 export function TodayView({ data }: { data: AppData }) {
   const { program, settings } = data
@@ -10,6 +11,7 @@ export function TodayView({ data }: { data: AppData }) {
   const block = blockForWeek(program, week)
   const suggested = nextSession(program, settings.rotationIndex)
   const [picked, setPicked] = useState<SessionTemplateId | null>(null)
+  const offline = useOfflineStatus()
   const session = program.sessions.find((s) => s.id === (picked ?? suggested.id)) ?? suggested
 
   return (
@@ -43,6 +45,12 @@ export function TodayView({ data }: { data: AppData }) {
           )
         })}
       </div>
+
+      {offline === 'preparando' && (
+        <p className="offline-banner" role="status">
+          Preparando el modo sin conexión… deja la app abierta con internet unos segundos.
+        </p>
+      )}
 
       <p className="block-desc">{block.description}</p>
 

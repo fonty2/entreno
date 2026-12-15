@@ -337,6 +337,41 @@ h2 {
   background: var(--surface);
 }
 
+/* ── Modo sin conexión ───────────────────────────────── */
+.offline-banner {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #facc1555;
+  background: #facc1514;
+  color: #fde68a;
+  font-size: 14px;
+}
+
+.offline-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.offline-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.offline-listo .offline-dot {
+  background: #22c55e;
+}
+
+.offline-preparando .offline-dot {
+  background: #facc15;
+}
+
 /* ── Programa ────────────────────────────────────────── */
 .blocks {
   list-style: none;

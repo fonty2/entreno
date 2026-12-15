@@ -1,6 +1,7 @@
 import { db } from '../db/db'
 import type { EquipmentStatus, Profile, Unit } from '../domain/types'
 import type { AppData } from '../hooks/useAppData'
+import { OFFLINE_LABEL, useOfflineStatus } from '../hooks/useOfflineStatus'
 
 const STATUS_LABEL: Record<EquipmentStatus, string> = {
   si: 'Sí',
@@ -12,6 +13,7 @@ const STATUS_LABEL: Record<EquipmentStatus, string> = {
 export function SettingsView({ data }: { data: AppData }) {
   const { settings, equipment } = data
   const { profile } = settings
+  const offline = useOfflineStatus()
 
   const setProfile = (patch: Partial<Profile>) => db.settings.update('main', { profile: { ...profile, ...patch } })
 
@@ -96,6 +98,15 @@ export function SettingsView({ data }: { data: AppData }) {
           </li>
         ))}
       </ul>
+
+      <h2>Modo sin conexión</h2>
+      <p className={`offline-status offline-${offline}`} role="status">
+        <span className="offline-dot" aria-hidden="true" />
+        {OFFLINE_LABEL[offline]}
+      </p>
+      <p className="sub">
+        En iPhone, ábrela desde el icono de inicio con internet la primera vez. La versión de Safari y la del icono guardan sus datos por separado.
+      </p>
 
       <p className="sub footer-note">Datos guardados solo en este móvil · versión de datos {settings.seedVersion}</p>
     </section>
