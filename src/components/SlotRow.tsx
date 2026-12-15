@@ -1,6 +1,5 @@
-import { describeScheme } from '../domain/program'
-import type { Block, SessionSlot } from '../domain/types'
-import { resolveScheme } from '../domain/program'
+import { describeScheme, resolveScheme } from '../domain/program'
+import type { Block, PlannedExercise, SessionSlot } from '../domain/types'
 import type { AppData } from '../hooks/useAppData'
 import { WeightBadge } from './WeightBadge'
 
@@ -9,15 +8,18 @@ interface Props {
   block: Block
   data: AppData
   showWeight?: boolean
+  /** Plan de hoy para este hueco (peso ya ajustado por bloque, descarga o días sin hacerlo). */
+  planned?: PlannedExercise
 }
 
-export function SlotRow({ slot, block, data, showWeight = true }: Props) {
+export function SlotRow({ slot, block, data, showWeight = true, planned }: Props) {
   const exercise = data.exercises.get(slot.exerciseId)
   if (!exercise) return null
   const scheme = resolveScheme(slot, block)
   const state = data.states.get(exercise.id)
   const isCircuit = scheme.mode === 'circuito'
-  const usesWeight = showWeight && !isCircuit && scheme.mode !== 'test' && exercise.loadType !== 'cardio'
+  const usesWeight = showWeight && !isCircuit && exercise.loadType !== 'cardio'
+  const plannedKg = planned ? (planned.sets[0]?.weightKg ?? null) : undefined
 
   return (
     <li className={`slot role-${exercise.role}`}>
@@ -44,7 +46,8 @@ export function SlotRow({ slot, block, data, showWeight = true }: Props) {
         </div>
       )}
 
-      {usesWeight && <WeightBadge exercise={exercise} state={state} />}
+      {usesWeight && <WeightBadge exercise={exercise} state={state} kg={plannedKg} />}
+      {usesWeight && planned?.adjustNote && <p className="adjust-note">{planned.adjustNote}</p>}
       {usesWeight && state?.loadNote && <p className="load-note">{state.loadNote}</p>}
     </li>
   )

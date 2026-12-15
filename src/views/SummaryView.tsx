@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ExportBackupButton } from '../components/BackupSection'
+import { TrendBadge } from '../components/WeightBadge'
 import { db } from '../db/db'
 import { summarizeSession } from '../db/sessions'
 import { effortLevel } from '../domain/effort'
 import { nextSession } from '../domain/program'
-import type { SetLog } from '../domain/types'
+import type { ProgressionDecision, SetLog } from '../domain/types'
 import { displayWeight, formatNumber, kgTo } from '../domain/units'
 import type { AppData } from '../hooks/useAppData'
 
@@ -40,6 +41,22 @@ export function SummaryView({ data, sessionId, onClose }: Props) {
     if (mins > 0 && ex.loadType === 'cardio') return `${formatNumber(Math.round(mins / 6) / 10)} min`
     return `${sets.length} ${sets.length === 1 ? 'serie' : 'series'}`
   }
+
+  const decisionText = (d: ProgressionDecision): string | null => {
+    const ex = data.exercises.get(d.exerciseId)
+    if (!ex) return null
+    const u = data.states.get(d.exerciseId)?.displayUnit ?? ex.defaultUnit
+    const w = (kg: number) => formatNumber(displayWeight(kg, u, ex.step))
+    const parts: string[] = []
+    if (d.fromKg != null && d.toKg != null) {
+      const prefix = d.assisted ? 'asist. ' : ''
+      const same = Math.abs(d.fromKg - d.toKg) < 0.01
+      parts.push(same ? `${prefix}${w(d.toKg)} ${u}` : `${prefix}${w(d.fromKg)} → ${w(d.toKg)} ${u}`)
+    }
+    if (d.nextReps != null) parts.push(`${d.nextReps} reps`)
+    return parts.join(' · ')
+  }
+  const decisions = session.progression ?? []
 
   return (
     <section className="summary">
@@ -106,8 +123,31 @@ export function SummaryView({ data, sessionId, onClose }: Props) {
         })}
       </ul>
 
+      {decisions.length > 0 && (
+        <>
+          <h2>La próxima vez</h2>
+          <ul className="summary-list progress-list">
+            {decisions.map((d) => {
+              const text = decisionText(d)
+              return (
+                <li key={d.slotIndex}>
+                  <div className="row-between">
+                    <strong>{data.exercises.get(d.exerciseId)?.name}</strong>
+                    <span className="decision">
+                      {text}
+                      <TrendBadge action={d.action} assisted={d.assisted} />
+                    </span>
+                  </div>
+                  <span className="sub">{d.reason}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+
       <p className="sub next-note">
-        Próxima sesión: <strong>{next.name}</strong>. De momento se te propondrán los mismos pesos que has usado hoy; el ajuste automático (subir, repetir o bajar) llega con el motor de progresión.
+        Próxima sesión: <strong>{next.name}</strong>.
       </p>
 
       <div className="summary-actions">

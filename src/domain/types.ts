@@ -168,6 +168,12 @@ export interface ExerciseState {
   e1rmKg?: number
   failStreak: number
   lastDate?: string
+  /** Reps objetivo de la próxima sesión (doble progresión y máximo de reps). */
+  nextReps?: number
+  /** Principales: bloque con el que se calculó nextWeightKg (al cambiar de bloque se recalcula con el 1RM). */
+  weightBlockId?: string
+  /** Última decisión del motor de progresión (para mostrar ↑ = ↓ en "Hoy"). */
+  lastDecision?: { action: ProgressionAction; date: string; reason: string }
   /** Unidad elegida con el botón kg/lb (se recuerda por ejercicio). */
   displayUnit: Unit
   /** Nota sobre la carga (p. ej. "discos añadidos a la barra EZ"). */
@@ -219,8 +225,14 @@ export interface PlannedExercise {
   slotIndex: number
   exerciseId: string
   input: SetInput
+  /** Modo del esquema (fijo, top + back-off, doble progresión…). */
+  mode?: SetScheme['mode']
+  /** Ejercicio principal (su esquema lo marca el bloque). */
+  main?: boolean
   /** Texto del esquema, p. ej. "3×8 · Controlado". */
   schemeText: string
+  /** Ajustes aplicados al peso al planificar (bloque nuevo, días sin hacerlo, objetivo de reps…). */
+  adjustNote?: string
   restSec: number
   note?: string
   /** Ejercicios del circuito (solo en circuitos). */
@@ -247,6 +259,26 @@ export interface SessionLog {
   pains: PainArea[]
   durationMin?: number
   notes?: string
+  /** Decisiones del motor de progresión al terminar (qué sube, repite o baja). */
+  progression?: ProgressionDecision[]
+}
+
+export type ProgressionAction = 'sube' | 'repite' | 'baja' | 'mantiene'
+
+/** Lo que decide el motor de progresión para un ejercicio al terminar la sesión. */
+export interface ProgressionDecision {
+  slotIndex: number
+  exerciseId: string
+  action: ProgressionAction
+  /** El peso es la asistencia (menos = más difícil). */
+  assisted?: boolean
+  /** Peso (o asistencia) de referencia de hoy, en kg. */
+  fromKg?: number
+  /** Peso (o asistencia) propuesto para la próxima vez, en kg. */
+  toKg?: number
+  /** Reps objetivo la próxima vez. */
+  nextReps?: number
+  reason: string
 }
 
 export interface SetLog {

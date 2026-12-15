@@ -2,14 +2,12 @@
 
 import { estimate1RM } from '../domain/e1rm'
 import { effortLevel } from '../domain/effort'
+import { localDay, progress } from '../domain/progression'
 import { setE1RM, setVolumeKg } from '../domain/sessionPlan'
-import type { EffortLevel, PlannedExercise, SessionLog, SessionTemplateId, SetLog } from '../domain/types'
+import type { EffortLevel, PlannedExercise, ProgressionDecision, SessionLog, SessionTemplateId, SetLog } from '../domain/types'
 import type { EntrenoDB } from './db'
 
-export function localDate(d = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
+export const localDate = localDay
 
 export async function getActiveSession(db: EntrenoDB): Promise<SessionLog | undefined> {
   return db.sessions.where('status').equals('en_curso').first()
@@ -93,12 +91,9 @@ export async function discardSession(db: EntrenoDB, sessionId: number): Promise<
 }
 
 /**
- * Termina la sesión: la marca como completada, avanza la rotación y actualiza
- * el estado de cada ejercicio.
- *
- * Hasta el paso 3 (motor de progresión) la regla es sencilla: si usaste un peso
- * distinto del sugerido (o estabas calibrando), la próxima vez se sugiere el que usaste.
- * En semanas de descarga no se toca el peso de referencia.
+ * Termina la sesión: la marca como completada, avanza la rotación y pasa cada
+ * ejercicio por el motor de progresión (src/domain/progression.ts), que decide
+ * qué sube, repite o baja la próxima vez. Las decisiones se guardan en la sesión.
  */
 export async function finishSession(db: EntrenoDB, sessionId: number, scale: EffortLevel[], now = new Date()): Promise<void> {
   await db.transaction('rw', [db.sessions, db.sets, db.settings, db.programs, db.exerciseStates, db.exercises], async () => {
@@ -108,41 +103,27 @@ export async function finishSession(db: EntrenoDB, sessionId: number, scale: Eff
     const started = session.startedAt ? new Date(session.startedAt) : now
     const durationMin = Math.max(1, Math.round((now.getTime() - started.getTime()) / 60000))
 
-    await db.sessions.update(sessionId, { status: 'completada', endedAt: now.toISOString(), durationMin })
-
     const settings = await db.settings.get('main')
     const program = settings && (await db.programs.get(settings.programId))
     if (settings && program) {
       const idx = program.rotation.indexOf(session.templateId)
       if (idx >= 0) await db.settings.update('main', { rotationIndex: idx + 1 })
     }
+    const block = program?.blocks.find((b) => b.id === session.blockId)
 
-    const deload = program?.blocks.find((b) => b.id === session.blockId)?.deload ?? false
-
+    const decisions: ProgressionDecision[] = []
     for (const planned of session.plan ?? []) {
-      const mine = sets.filter((s) => s.slotIndex === planned.slotIndex && s.kind === 'efectiva').sort((a, b) => a.setIndex - b.setIndex)
+      const mine = sets.filter((s) => s.slotIndex === planned.slotIndex && s.kind === 'efectiva')
       if (mine.length === 0) continue
       const exercise = await db.exercises.get(planned.exerciseId)
       const state = await db.exerciseStates.get(planned.exerciseId)
       if (!exercise || !state) continue
-
-      const patch: Partial<typeof state> = { lastDate: session.date }
-      const plannedFirst = planned.sets[0]?.weightKg
-      const isMainInDeload = deload && planned.sets.length > 0 && exercise.role === 'principal'
-
-      if (exercise.loadType === 'asistido') {
-        const used = mine.find((s) => s.assistanceKg != null)?.assistanceKg
-        if (used != null && (plannedFirst == null || Math.abs(used - plannedFirst) > 0.01)) patch.nextAssistanceKg = used
-      } else if (exercise.loadType === 'externo' && !isMainInDeload) {
-        const used = mine.find((s) => s.weightKg != null && s.weightKg > 0)?.weightKg
-        if (used != null && (plannedFirst == null || Math.abs(used - plannedFirst) > 0.01)) patch.nextWeightKg = used
-      }
-
-      const best = Math.max(0, ...mine.map((s) => setE1RM(s, scale)))
-      if (best > 0) patch.e1rmKg = best
-
+      const { decision, patch } = progress({ exercise, planned, sets: mine, state, block, scale, date: session.date })
       await db.exerciseStates.update(planned.exerciseId, patch)
+      if (decision) decisions.push(decision)
     }
+
+    await db.sessions.update(sessionId, { status: 'completada', endedAt: now.toISOString(), durationMin, progression: decisions })
   })
 }
 

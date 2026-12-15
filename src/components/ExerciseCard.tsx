@@ -160,6 +160,7 @@ export function ExerciseCard({ sessionId, planned, exercise, state, exercises, s
               ))}
             </ul>
           )}
+          {planned.adjustNote && <p className="adjust-note">{planned.adjustNote}</p>}
           {state?.loadNote && showUnit && <p className="load-note">{state.loadNote}</p>}
 
           {showUnit && (

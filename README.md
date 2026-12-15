@@ -14,7 +14,7 @@ Tu entrenador personal de fuerza: app web instalable en el iPhone que funciona s
 
 ## Estructura
 
-- `src/domain/`: tipos, unidades kg/lb, 1RM estimado, lógica del programa y plan de cada sesión. Sin interfaz y con tests.
+- `src/domain/`: tipos, unidades kg/lb, 1RM estimado, lógica del programa, plan de cada sesión y **motor de progresión** (`progression.ts`: qué sube, repite o baja). Sin interfaz y con tests.
 - `src/data/`: catálogo de ejercicios, programa de 18 semanas, inventario del gimnasio, pesos iniciales y marcas.
 - `src/db/`: base de datos local (IndexedDB con Dexie), carga inicial, sesión en curso y copia de seguridad.
 - `src/views/` y `src/components/`: pantallas (Hoy, Sesión en curso, Resumen, Programa, Progreso, Ajustes).

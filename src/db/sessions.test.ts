@@ -63,7 +63,7 @@ describe('sesión en curso', () => {
     expect((await db.exerciseStates.get('face_pull'))?.nextWeightKg).toBe(20)
   })
 
-  it('si usas el peso sugerido no cambia; si usas otro, se recuerda', async () => {
+  it('al terminar, el motor decide qué sube, repite o baja y lo guarda en la sesión', async () => {
     const db = await freshDb()
     const { id, plan } = await start(db, 'PA')
     const squat = plan.find((p) => p.exerciseId === 'sentadilla')!
@@ -75,11 +75,24 @@ describe('sesión en curso', () => {
       await saveSet(db, { sessionId: id, exerciseId: 'curl_femoral_tumbado', slotIndex: curl.slotIndex, setIndex: i, kind: 'efectiva', weightKg: 30, reps: 12, level: 3 })
     }
     await finishSession(db, id, DEFAULT_EFFORT_SCALE)
-    expect((await db.exerciseStates.get('sentadilla'))?.nextWeightKg).toBe(60)
-    expect((await db.exerciseStates.get('sentadilla'))?.lastDate).toBe('2026-12-16')
-    expect((await db.exerciseStates.get('sentadilla'))?.e1rmKg).toBeCloseTo(60 * (1 + 12 / 30))
-    expect((await db.exerciseStates.get('peso_muerto_rumano'))?.nextWeightKg).toBe(65)
-    expect((await db.exerciseStates.get('curl_femoral_tumbado'))?.nextWeightKg).toBe(30)
+    // Sentadilla todo Fácil en reentrada: subida doble (+10 kg).
+    const squatState = (await db.exerciseStates.get('sentadilla'))!
+    expect(squatState.nextWeightKg).toBe(70)
+    expect(squatState.lastDate).toBe('2026-12-16')
+    expect(squatState.e1rmKg).toBeCloseTo(60 * (1 + 12 / 30), 0)
+    expect(squatState.lastDecision?.action).toBe('sube')
+    // Rumano con más peso del sugerido y en su objetivo: sube desde el que usaste.
+    expect((await db.exerciseStates.get('peso_muerto_rumano'))?.nextWeightKg).toBe(67.5)
+    // Curl femoral 3×12 de un rango 10–15: repite e intenta 13.
+    const curlState = (await db.exerciseStates.get('curl_femoral_tumbado'))!
+    expect(curlState.nextWeightKg).toBe(30)
+    expect(curlState.nextReps).toBe(13)
+    const decisions = (await db.sessions.get(id))!.progression!
+    expect(decisions.map((d) => [d.exerciseId, d.action])).toEqual([
+      ['sentadilla', 'sube'],
+      ['peso_muerto_rumano', 'sube'],
+      ['curl_femoral_tumbado', 'repite'],
+    ])
   })
 
   it('en descarga no se toca el peso de referencia de los principales', async () => {

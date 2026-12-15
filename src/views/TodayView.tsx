@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { SlotRow } from '../components/SlotRow'
 import { db } from '../db/db'
 import { startSession } from '../db/sessions'
@@ -18,11 +18,16 @@ export function TodayView({ data }: { data: AppData }) {
   const offline = useOfflineStatus()
   const [starting, setStarting] = useState(false)
 
+  // El plan de hoy (pesos ya ajustados por el motor, el bloque y los días sin entrenar).
+  const plan = useMemo(
+    () => buildSessionPlan(session, block, data.exercises, data.states, settings.effortScale),
+    [session, block, data.exercises, data.states, settings.effortScale],
+  )
+
   const start = async () => {
     if (starting) return
     setStarting(true)
     try {
-      const plan = buildSessionPlan(session, block, data.exercises, data.states, settings.effortScale)
       await startSession(db, { templateId: session.id, week, blockId: block.id, plan })
     } finally {
       setStarting(false)
@@ -71,7 +76,7 @@ export function TodayView({ data }: { data: AppData }) {
 
       <ol className="slots">
         {session.slots.map((slot, i) => (
-          <SlotRow key={`${slot.exerciseId}-${i}`} slot={slot} block={block} data={data} />
+          <SlotRow key={`${slot.exerciseId}-${i}`} slot={slot} block={block} data={data} planned={plan.find((p) => p.slotIndex === i)} />
         ))}
       </ol>
 
@@ -79,7 +84,7 @@ export function TodayView({ data }: { data: AppData }) {
         <button className="cta" onClick={start} disabled={starting}>
           Empezar {session.name}
         </button>
-        <p className="cta-hint">Los pesos y las reps vendrán precargados: tú solo confirmas y eliges el color.</p>
+        <p className="cta-hint">Pesos y reps precargados según tus últimas sesiones: tú solo confirmas y eliges el color.</p>
       </div>
     </section>
   )
