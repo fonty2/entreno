@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { numToField, parseNum } from '../lib/numbers'
 
 interface Props {
@@ -6,14 +7,17 @@ interface Props {
   onChange: (v: string) => void
   step: number
   min?: number
+  /** Unidad: va junto a la etiqueta, nunca dentro del número (así no se montan). */
   suffix?: string
+  /** Algo a la derecha de la etiqueta (p. ej. el botón kg | lb). */
+  extra?: ReactNode
   placeholder?: string
   decimal?: boolean
   invalid?: boolean
 }
 
 /** Campo numérico con botones − / + grandes (para usar con una mano y guantes). */
-export function Stepper({ label, value, onChange, step, min = 0, suffix, placeholder, decimal, invalid }: Props) {
+export function Stepper({ label, value, onChange, step, min = 0, suffix, extra, placeholder, decimal, invalid }: Props) {
   const bump = (dir: 1 | -1) => {
     const current = parseNum(value) ?? 0
     const next = Math.max(min, Math.round((current + dir * step) * 1000) / 1000)
@@ -21,7 +25,13 @@ export function Stepper({ label, value, onChange, step, min = 0, suffix, placeho
   }
   return (
     <div className={`stepper ${invalid ? 'invalid' : ''}`}>
-      <span className="stepper-label">{label}</span>
+      <div className="stepper-top">
+        <span className="stepper-label">
+          {label}
+          {suffix && ` (${suffix})`}
+        </span>
+        {extra}
+      </div>
       <div className="stepper-row">
         <button type="button" className="stepper-btn" onClick={() => bump(-1)} aria-label={`Menos ${label.toLowerCase()}`}>
           −
@@ -34,9 +44,8 @@ export function Stepper({ label, value, onChange, step, min = 0, suffix, placeho
             placeholder={placeholder}
             onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))}
             onFocus={(e) => e.target.select()}
-            aria-label={label}
+            aria-label={suffix ? `${label} (${suffix})` : label}
           />
-          {suffix && <span className="stepper-suffix">{suffix}</span>}
         </label>
         <button type="button" className="stepper-btn" onClick={() => bump(1)} aria-label={`Más ${label.toLowerCase()}`}>
           +

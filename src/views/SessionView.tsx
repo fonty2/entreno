@@ -37,7 +37,6 @@ export function SessionView({ data, session, onFinished }: Props) {
   const plan = session.plan ?? []
   const skipped = new Set(session.skipped ?? [])
   const template = data.program.sessions.find((s) => s.id === session.templateId)
-  const block = data.program.blocks.find((b) => b.id === session.blockId)
   const setsFor = (p: PlannedExercise): SetLog[] => sets.filter((s) => s.slotIndex === p.slotIndex)
   const isComplete = (p: PlannedExercise) => p.sets.every((_, i) => setsFor(p).some((s) => s.setIndex === i))
   const autoSlot = plan.find((p) => !skipped.has(p.slotIndex) && !isComplete(p))?.slotIndex ?? null
@@ -88,12 +87,9 @@ export function SessionView({ data, session, onFinished }: Props) {
       <header className="session-head">
         <div>
           <p className="eyebrow">
-            En curso · {minutes} min{block ? ` · ${block.name}` : ''}
+            {minutes} min · {totalSets - pending}/{totalSets} series
           </p>
           <h1>{template?.name ?? 'Sesión'}</h1>
-          <p className="sub">
-            {totalSets - pending} de {totalSets} series
-          </p>
         </div>
         <button type="button" className="finish-btn" onClick={finish} disabled={busy}>
           Terminar

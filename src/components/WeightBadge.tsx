@@ -28,41 +28,47 @@ export function TrendBadge({ action, assisted, title }: { action: ProgressionAct
   )
 }
 
-/** Peso sugerido + botón kg | lb (la elección se recuerda por ejercicio). */
+/** Botón kg | lb de un ejercicio (la elección se recuerda por ejercicio). */
+export function UnitToggle({ exerciseId, unit }: { exerciseId: string; unit: Unit }) {
+  const setUnit = (u: Unit) => {
+    if (u !== unit) void db.exerciseStates.update(exerciseId, { displayUnit: u })
+  }
+  return (
+    <div className="unit-toggle" role="group" aria-label="Unidad de peso">
+      {(['kg', 'lb'] as const).map((u) => (
+        <button key={u} type="button" className={u === unit ? 'active' : ''} aria-pressed={u === unit} onClick={() => setUnit(u)}>
+          {u}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Peso sugerido para hoy (con la flecha de la última decisión). */
 export function WeightBadge({ exercise, state, kg: plannedKg }: Props) {
-  if (exercise.loadType === 'cardio') return null
-  if (exercise.loadType === 'corporal') return <span className="weight muted">Peso corporal</span>
+  if (exercise.loadType === 'cardio' || exercise.loadType === 'corporal') return null
 
   const unit: Unit = state?.displayUnit ?? exercise.defaultUnit
   const assisted = exercise.loadType === 'asistido'
   const kg = plannedKg !== undefined ? plannedKg : assisted ? state?.nextAssistanceKg : state?.nextWeightKg
   const decision = state?.lastDecision
 
-  const setUnit = (u: Unit) => {
-    if (u !== unit) void db.exerciseStates.update(exercise.id, { displayUnit: u })
-  }
-
   return (
-    <div className="weight-row">
-      <span className="weight">
-        {assisted && <small>Asistencia </small>}
-        {kg == null ? (
-          <span className="calibrar">Calibrar</span>
-        ) : (
-          <>
-            <strong>{formatNumber(displayWeight(kg, unit, exercise.step))}</strong> {unit}
-            {exercise.perHand && <small> por mano</small>}
-          </>
-        )}
-        {decision && kg != null && <TrendBadge action={decision.action} assisted={assisted} title={decision.reason} />}
-      </span>
-      <div className="unit-toggle" role="group" aria-label="Unidad de peso">
-        {(['kg', 'lb'] as const).map((u) => (
-          <button key={u} type="button" className={u === unit ? 'active' : ''} aria-pressed={u === unit} onClick={() => setUnit(u)}>
-            {u}
-          </button>
-        ))}
-      </div>
-    </div>
+    <span className="weight">
+      {kg == null ? (
+        <span className="calibrar">Calibrar</span>
+      ) : (
+        <>
+          {assisted && <small>asist. </small>}
+          <strong>{formatNumber(displayWeight(kg, unit, exercise.step))}</strong>
+          <small>
+            {' '}
+            {unit}
+            {exercise.perHand && '/mano'}
+          </small>
+        </>
+      )}
+      {decision && kg != null && <TrendBadge action={decision.action} assisted={assisted} title={decision.reason} />}
+    </span>
   )
 }

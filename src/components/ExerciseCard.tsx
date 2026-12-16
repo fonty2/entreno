@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { db } from '../db/db'
 import { addPlannedSet, deleteSet, removePlannedSet, saveSet, setSkipped } from '../db/sessions'
 import { effortLevel } from '../domain/effort'
@@ -62,8 +62,6 @@ function loggedText(s: SetLog, planned: PlannedExercise, exercise: Exercise, uni
       return `${formatNumber(s.meters ?? 0)} m${s.weightKg != null ? ` · ${weightText(s.weightKg, exercise, unit)}` : ''}`
     case 'cardio': {
       const parts = [`${formatNumber(Math.round(((s.seconds ?? 0) / 60) * 10) / 10)} min`]
-      if (s.meters) parts.push(`${formatNumber(s.meters / 1000)} km`)
-      if (s.calories) parts.push(`${s.calories} kcal`)
       return parts.join(' · ')
     }
     case 'rondas':
@@ -97,13 +95,12 @@ function prefillFromLog(s: SetLog, exercise: Exercise): SetPrefill {
     meters: s.meters,
     minutes: s.seconds != null ? Math.round((s.seconds / 60) * 10) / 10 : undefined,
     rounds: s.rounds,
-    km: s.meters != null ? s.meters / 1000 : undefined,
-    calories: s.calories,
   }
 }
 
 export function ExerciseCard({ sessionId, planned, exercise, state, exercises, sets, skipped, expanded, onToggle, scale, onSetLogged }: Props) {
   const [editing, setEditing] = useState<number | null>(null)
+  const cardRef = useRef<HTMLLIElement>(null)
   const unit: Unit = state?.displayUnit ?? exercise.defaultUnit
   const total = planned.sets.length
   const doneCount = planned.sets.filter((_, i) => sets.some((s) => s.setIndex === i)).length
@@ -112,6 +109,21 @@ export function ExerciseCard({ sessionId, planned, exercise, state, exercises, s
   const isCircuit = !!planned.circuit
   const showUnit = planned.input === 'peso_reps' || (planned.input === 'distancia' && exercise.loadType === 'externo')
   const circuitIds = planned.circuit ?? []
+  const notes = [
+    exercise.elbowSensitive && 'Ojo codo',
+    exercise.needsSafety && 'Con seguridad',
+    exercise.useStraps && 'Correas',
+    planned.note,
+    exercise.notes,
+    showUnit && state?.loadNote,
+  ].filter((x): x is string => !!x)
+
+  // Que la serie que toca quede siempre a la vista (sin quedar tapada por la barra de descanso).
+  useEffect(() => {
+    if (!expanded) return
+    const t = window.setTimeout(() => cardRef.current?.querySelector('.set-item.current')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80)
+    return () => window.clearTimeout(t)
+  }, [expanded, doneCount])
 
   const save = async (i: number, values: SetValues, existing?: SetLog) => {
     await saveSet(db, {
@@ -128,12 +140,8 @@ export function ExerciseCard({ sessionId, planned, exercise, state, exercises, s
     if (!existing) onSetLogged(planned, i)
   }
 
-  const setUnit = (u: Unit) => {
-    if (u !== unit) void db.exerciseStates.update(exercise.id, { displayUnit: u })
-  }
-
   return (
-    <li className={`ex-card role-${exercise.role} ${complete ? 'complete' : ''} ${skipped ? 'skipped' : ''} ${expanded ? 'open' : ''}`}>
+    <li ref={cardRef} className={`ex-card role-${exercise.role} ${complete ? 'complete' : ''} ${skipped ? 'skipped' : ''} ${expanded ? 'open' : ''}`}>
       <button type="button" className="ex-head" onClick={onToggle} aria-expanded={expanded}>
         <span className="ex-title">
           <span className="ex-name">{isCircuit ? 'Circuito funcional' : exercise.name}</span>
@@ -144,37 +152,9 @@ export function ExerciseCard({ sessionId, planned, exercise, state, exercises, s
 
       {expanded && (
         <div className="ex-body">
-          {(planned.note || exercise.needsSafety || exercise.useStraps || exercise.elbowSensitive || exercise.notes) && (
-            <div className="tags">
-              {exercise.needsSafety && <span className="tag">Con seguridad</span>}
-              {exercise.useStraps && <span className="tag">Correas</span>}
-              {exercise.elbowSensitive && <span className="tag elbow">Ojo codo</span>}
-              {planned.note && <span className="note">{planned.note}</span>}
-              {exercise.notes && <span className="note">{exercise.notes}</span>}
-            </div>
-          )}
-          {isCircuit && (
-            <ul className="circuit">
-              {circuitIds.map((id) => (
-                <li key={id}>{exercises.get(id)?.name ?? id}</li>
-              ))}
-            </ul>
-          )}
+          {isCircuit && <p className="slot-detail">{circuitIds.map((id) => exercises.get(id)?.name ?? id).join(' · ')}</p>}
+          {notes.length > 0 && <p className="ex-notes">{notes.join(' · ')}</p>}
           {planned.adjustNote && <p className="adjust-note">{planned.adjustNote}</p>}
-          {state?.loadNote && showUnit && <p className="load-note">{state.loadNote}</p>}
-
-          {showUnit && (
-            <div className="row-between unit-line">
-              <span className="muted">Unidad de esta máquina</span>
-              <div className="unit-toggle" role="group" aria-label="Unidad de peso">
-                {(['kg', 'lb'] as const).map((u) => (
-                  <button key={u} type="button" className={u === unit ? 'active' : ''} aria-pressed={u === unit} onClick={() => setUnit(u)}>
-                    {u}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
 
           {skipped ? (
             <button type="button" className="secondary" onClick={() => setSkipped(db, sessionId, planned.slotIndex, false)}>
@@ -188,7 +168,7 @@ export function ExerciseCard({ sessionId, planned, exercise, state, exercises, s
                 if (logged && editing === i) {
                   return (
                     <li key={i} className="set-item editing">
-                      <SetHeader label={label} text={`Corrigiendo serie ${i + 1}`} />
+                      <SetHeader label={label} text="Corrigiendo" />
                       <SetEditor
                         key={`edit-${i}-${unit}`}
                         exercise={exercise}
@@ -228,12 +208,7 @@ export function ExerciseCard({ sessionId, planned, exercise, state, exercises, s
                   const target = p.target ? effortLevel(scale, p.target) : undefined
                   return (
                     <li key={i} className="set-item current">
-                      <SetHeader
-                        label={label}
-                        text={`Serie ${i + 1} de ${total}${p.tag === 'top' ? ' · serie top' : p.tag === 'backoff' ? ' · back-off' : ''}`}
-                        target={target}
-                        detail={plannedText(p, planned, exercise, unit)}
-                      />
+                      <SetHeader label={label} target={target} text={plannedText(p, planned, exercise, unit)} />
                       <SetEditor
                         key={`new-${i}-${unit}-${doneCount}`}
                         exercise={exercise}
@@ -282,24 +257,17 @@ export function ExerciseCard({ sessionId, planned, exercise, state, exercises, s
   )
 }
 
-function SetHeader({ label, text, target, detail }: { label: string; text: string; target?: EffortLevel; detail?: string }) {
+/** Cabecera de la serie que toca: número + objetivo (peso × reps y color). */
+function SetHeader({ label, text, target }: { label: string; text: string; target?: EffortLevel }) {
   return (
     <div className="set-header">
       <span className="set-num">{label}</span>
-      <span>
-        <strong>{text}</strong>
-        {(detail || target) && (
-          <span className="set-target">
-            {detail && <>Objetivo: {detail}</>}
-            {target && (
-              <>
-                {' · '}
-                <span style={{ color: target.color }}>● {target.name}</span>
-              </>
-            )}
-          </span>
-        )}
-      </span>
+      <span className="set-text">{text}</span>
+      {target && (
+        <span className="set-level" style={{ color: target.color }}>
+          ● {target.name}
+        </span>
+      )}
     </div>
   )
 }

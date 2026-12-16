@@ -94,7 +94,7 @@ export function BackupSection() {
   return (
     <div className="backup">
       <p className="sub">
-        Tus datos solo están en este móvil. Guarda una copia de vez en cuando (por ejemplo en iCloud Drive con «Guardar en Archivos»).
+        Guarda una copia de vez en cuando (p. ej. en iCloud Drive con «Guardar en Archivos»).
       </p>
       <p className="sub">Última copia: {last ? formatDate(last) : 'nunca'}</p>
       <div className="backup-buttons">

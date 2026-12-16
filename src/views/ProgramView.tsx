@@ -10,29 +10,30 @@ export function ProgramView({ data }: { data: AppData }) {
   return (
     <section>
       <header className="page-head">
-        <p className="eyebrow">{program.totalWeeks} semanas</p>
-        <h1>{program.name}</h1>
+        <p className="eyebrow">
+          Semana {week} de {program.totalWeeks}
+        </p>
+        <h1>Programa</h1>
       </header>
 
       <h2>Bloques</h2>
       <ol className="blocks">
-        {program.blocks.map((b) => (
-          <li key={b.id} className={`block ${b.id === current.id ? 'current' : ''} ${b.deload ? 'deload' : ''}`}>
-            <div className="block-weeks">{b.weeks[0] === b.weeks[1] ? `S${b.weeks[0]}` : `S${b.weeks[0]}–${b.weeks[1]}`}</div>
-            <div>
-              <div className="block-name">
-                {b.name}
-                {b.id === current.id && <span className="tag main">Ahora</span>}
-              </div>
-              <div className="block-scheme">{describeScheme(b.mainScheme, settings.effortScale)}</div>
-              <div className="block-text">{b.description}</div>
-            </div>
-          </li>
-        ))}
+        {program.blocks.map((b) => {
+          const isCurrent = b.id === current.id
+          return (
+            <li key={b.id} className={`block ${isCurrent ? 'current' : ''} ${b.deload ? 'deload' : ''}`}>
+              <span className="block-weeks">{b.weeks[0] === b.weeks[1] ? `S${b.weeks[0]}` : `S${b.weeks[0]}–${b.weeks[1]}`}</span>
+              <span className="block-main">
+                <span className="block-name">{b.name}</span>
+                <span className="block-scheme">{describeScheme(b.mainScheme, settings.effortScale)}</span>
+                {isCurrent && <span className="block-text">{b.description}</span>}
+              </span>
+            </li>
+          )
+        })}
       </ol>
 
       <h2>Sesiones</h2>
-      <p className="sub">Rotación: {program.rotation.map((id) => program.sessions.find((s) => s.id === id)?.name).join(' → ')}</p>
       {program.sessions.map((s) => (
         <details key={s.id} className="session-card">
           <summary>

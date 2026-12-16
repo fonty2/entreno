@@ -24,12 +24,17 @@ export function SummaryView({ data, sessionId, onClose }: Props) {
   const unit = data.settings.defaultUnit
   const records = summary.exercises.filter((e) => e.isRecord)
   const next = nextSession(data.program, data.settings.rotationIndex)
+  const decisions = new Map((session.progression ?? []).map((d) => [d.slotIndex, d]))
+
+  const unitFor = (exerciseId: string) => {
+    const ex = data.exercises.get(exerciseId)
+    return data.states.get(exerciseId)?.displayUnit ?? ex?.defaultUnit ?? unit
+  }
 
   const bestSetText = (sets: SetLog[], exerciseId: string): string | null => {
     const ex = data.exercises.get(exerciseId)
     if (!ex) return null
-    const st = data.states.get(exerciseId)
-    const u = st?.displayUnit ?? ex.defaultUnit
+    const u = unitFor(exerciseId)
     const weighted = sets.filter((s) => s.weightKg != null && s.reps != null)
     if (weighted.length > 0) {
       const best = weighted.reduce((a, b) => (b.weightKg! > a.weightKg! || (b.weightKg === a.weightKg && b.reps! > a.reps!) ? b : a))
@@ -42,119 +47,86 @@ export function SummaryView({ data, sessionId, onClose }: Props) {
     return `${sets.length} ${sets.length === 1 ? 'serie' : 'series'}`
   }
 
-  const decisionText = (d: ProgressionDecision): string | null => {
+  /** "→ 65 kg" o "→ 12 reps": lo que toca la próxima vez. */
+  const nextText = (d: ProgressionDecision): string => {
     const ex = data.exercises.get(d.exerciseId)
-    if (!ex) return null
-    const u = data.states.get(d.exerciseId)?.displayUnit ?? ex.defaultUnit
-    const w = (kg: number) => formatNumber(displayWeight(kg, u, ex.step))
+    if (!ex) return ''
+    const u = unitFor(d.exerciseId)
     const parts: string[] = []
-    if (d.fromKg != null && d.toKg != null) {
-      const prefix = d.assisted ? 'asist. ' : ''
-      const same = Math.abs(d.fromKg - d.toKg) < 0.01
-      parts.push(same ? `${prefix}${w(d.toKg)} ${u}` : `${prefix}${w(d.fromKg)} → ${w(d.toKg)} ${u}`)
-    }
+    if (d.toKg != null) parts.push(`${d.assisted ? 'asist. ' : ''}${formatNumber(displayWeight(d.toKg, u, ex.step))} ${u}`)
     if (d.nextReps != null) parts.push(`${d.nextReps} reps`)
     return parts.join(' · ')
   }
-  const decisions = session.progression ?? []
 
   return (
     <section className="summary">
       <header className="page-head">
         <p className="eyebrow">Sesión completada</p>
-        <h1>¡Buen trabajo! 💪</h1>
-        <p className="sub">{template?.name}</p>
+        <h1>{template?.name ?? 'Sesión'}</h1>
+        <p className="sub">
+          {summary.durationMin} min · {summary.setsDone} series
+        </p>
       </header>
 
-      <div className="summary-stats">
-        <div className="stat-card">
-          <span className="stat-label">Duración</span>
-          <span className="stat-value">{summary.durationMin} min</span>
-        </div>
-        <div className="stat-card">
-          <span className="stat-label">Series</span>
-          <span className="stat-value">{summary.setsDone}</span>
-        </div>
-        <div className="stat-card">
-          <span className="stat-label">Volumen</span>
-          <span className="stat-value">
-            {formatNumber(Math.round(kgTo(summary.volumeKg, unit)))} {unit}
-          </span>
-        </div>
-      </div>
-
       {records.length > 0 && (
-        <>
-          <h2>🏆 Récords de hoy</h2>
-          <ul className="records">
-            {records.map((r) => (
-              <li key={r.slotIndex}>
-                <strong>{data.exercises.get(r.exerciseId)?.name}</strong>
-                <span className="sub">
-                  1RM estimado {formatNumber(Math.round(kgTo(r.bestE1rmKg, unit)))} {unit} (antes {formatNumber(Math.round(kgTo(r.previousBestKg, unit)))})
+        <ul className="summary-list records">
+          {records.map((r) => (
+            <li key={r.slotIndex}>
+              <div className="row-between">
+                <strong>🏆 {data.exercises.get(r.exerciseId)?.name}</strong>
+                <span className="num">
+                  {formatNumber(Math.round(kgTo(r.bestE1rmKg, unit)))} {unit}
                 </span>
-              </li>
-            ))}
-          </ul>
-        </>
+              </div>
+              <span className="sub">
+                Récord de 1RM estimado (antes {formatNumber(Math.round(kgTo(r.previousBestKg, unit)))})
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
 
-      <h2>Lo que has hecho</h2>
+      <h2>Hoy y la próxima vez</h2>
       <ul className="summary-list">
         {summary.exercises.map((e) => {
           const ex = data.exercises.get(e.exerciseId)
           const levels = e.sets.filter((s) => s.level).map((s) => effortLevel(data.settings.effortScale, s.level!))
+          const d = decisions.get(e.slotIndex)
+          const nt = d ? nextText(d) : ''
           return (
             <li key={e.slotIndex}>
               <div className="row-between">
-                <strong>{ex?.name}</strong>
+                <strong className="clip">{ex?.name}</strong>
                 <span className="dots" aria-label={levels.map((l) => l.name).join(', ')}>
                   {levels.map((l, i) => (
                     <span key={i} className="level-dot" style={{ background: l.color }} />
                   ))}
                 </span>
               </div>
-              <span className="sub">
-                {bestSetText(e.sets, e.exerciseId)}
-                {e.pctOfOldMark != null && ex?.role === 'principal' && ` · ${e.pctOfOldMark} % de tu antigua marca`}
-              </span>
+              <div className="row-between">
+                <span className="sub">{bestSetText(e.sets, e.exerciseId)}</span>
+                {d && (
+                  <span className="decision">
+                    {nt && <span>{nt}</span>}
+                    <TrendBadge action={d.action} assisted={d.assisted} />
+                  </span>
+                )}
+              </div>
+              {d && d.action !== 'sube' && <span className="reason">{d.reason}</span>}
             </li>
           )
         })}
       </ul>
 
-      {decisions.length > 0 && (
-        <>
-          <h2>La próxima vez</h2>
-          <ul className="summary-list progress-list">
-            {decisions.map((d) => {
-              const text = decisionText(d)
-              return (
-                <li key={d.slotIndex}>
-                  <div className="row-between">
-                    <strong>{data.exercises.get(d.exerciseId)?.name}</strong>
-                    <span className="decision">
-                      {text}
-                      <TrendBadge action={d.action} assisted={d.assisted} />
-                    </span>
-                  </div>
-                  <span className="sub">{d.reason}</span>
-                </li>
-              )
-            })}
-          </ul>
-        </>
-      )}
-
       <p className="sub next-note">
-        Próxima sesión: <strong>{next.name}</strong>.
+        Próxima sesión: <strong>{next.name}</strong>
       </p>
 
       <div className="summary-actions">
-        <ExportBackupButton />
         <button type="button" className="cta" onClick={onClose}>
           Hecho
         </button>
+        <ExportBackupButton className="link-btn" label="Guardar copia de seguridad" />
       </div>
     </section>
   )

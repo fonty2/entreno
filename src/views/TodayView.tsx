@@ -38,14 +38,10 @@ export function TodayView({ data }: { data: AppData }) {
     <section>
       <header className="page-head">
         <p className="eyebrow">
-          Semana {week} de {program.totalWeeks} · {block.name}
-          {block.deload && ' (descarga)'}
+          Semana {week} · {block.name}
         </p>
         <h1>{session.name}</h1>
-        <p className="sub">
-          {session.focus} · {session.durationMin[0]}–{session.durationMin[1]} min
-          {session.optional && ' · opcional si esta semana vas 4 días'}
-        </p>
+        {session.optional && <p className="sub">Opcional si esta semana vas 4 días</p>}
       </header>
 
       <div className="chips" role="tablist" aria-label="Elegir sesión">
@@ -72,8 +68,6 @@ export function TodayView({ data }: { data: AppData }) {
         </p>
       )}
 
-      <p className="block-desc">{block.description}</p>
-
       <ol className="slots">
         {session.slots.map((slot, i) => (
           <SlotRow key={`${slot.exerciseId}-${i}`} slot={slot} block={block} data={data} planned={plan.find((p) => p.slotIndex === i)} />
@@ -84,7 +78,6 @@ export function TodayView({ data }: { data: AppData }) {
         <button className="cta" onClick={start} disabled={starting}>
           Empezar {session.name}
         </button>
-        <p className="cta-hint">Pesos y reps precargados según tus últimas sesiones: tú solo confirmas y eliges el color.</p>
       </div>
     </section>
   )

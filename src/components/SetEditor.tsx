@@ -3,6 +3,7 @@ import type { EffortLevel, EffortLevelId, Exercise, PlannedSet, SetInput, SetLog
 import { displayWeight, toKg } from '../domain/units'
 import { numToField, parseNum } from '../lib/numbers'
 import { Stepper } from './Stepper'
+import { UnitToggle } from './WeightBadge'
 
 /** Valores que se precargan en el editor (en kg; la conversión a la unidad se hace aquí). */
 export interface SetPrefill {
@@ -12,8 +13,6 @@ export interface SetPrefill {
   meters?: number
   minutes?: number
   rounds?: number
-  km?: number
-  calories?: number
 }
 
 export type SetValues = Pick<SetLog, 'weightKg' | 'assistanceKg' | 'reps' | 'seconds' | 'meters' | 'calories' | 'rounds' | 'level'>
@@ -42,8 +41,6 @@ export function SetEditor({ exercise, input, planned, prefill, unit, scale, curr
   const [seconds, setSeconds] = useState(() => numToField(prefill.seconds))
   const [meters, setMeters] = useState(() => numToField(prefill.meters))
   const [minutes, setMinutes] = useState(() => numToField(prefill.minutes))
-  const [km, setKm] = useState(() => numToField(prefill.km))
-  const [calories, setCalories] = useState(() => numToField(prefill.calories))
   const [rounds, setRounds] = useState(() => numToField(prefill.rounds))
   const [tried, setTried] = useState(false)
 
@@ -76,10 +73,6 @@ export function SetEditor({ exercise, input, planned, prefill, unit, scale, curr
     if (input === 'distancia') values.meters = parseNum(meters)!
     if (input === 'cardio') {
       values.seconds = Math.round(parseNum(minutes)! * 60)
-      const d = parseNum(km)
-      if (d != null && d > 0) values.meters = Math.round(d * 1000)
-      const c = parseNum(calories)
-      if (c != null && c > 0) values.calories = Math.round(c)
     }
     if (input === 'rondas') {
       const n = parseNum(rounds)
@@ -98,38 +91,31 @@ export function SetEditor({ exercise, input, planned, prefill, unit, scale, curr
       <div className="set-fields">
         {usesWeight && (
           <Stepper
-            label={assisted ? 'Asistencia' : exercise.perHand ? 'Peso (por mano)' : 'Peso'}
+            label={assisted ? 'Asistencia' : exercise.perHand ? 'Por mano' : 'Peso'}
             value={weight}
             onChange={setWeight}
             step={exercise.step[unit]}
-            suffix={unit}
+            extra={<UnitToggle exerciseId={exercise.id} unit={unit} />}
             placeholder={planned.weightKg == null && !assisted ? '¿?' : '0'}
             decimal
             invalid={show('weight')}
           />
         )}
         {(input === 'peso_reps' || input === 'reps') && <Stepper label={repsLabel} value={reps} onChange={setReps} step={1} min={0} invalid={show('reps')} />}
-        {input === 'tiempo' && <Stepper label="Tiempo" value={seconds} onChange={setSeconds} step={5} suffix="s" invalid={show('seconds')} />}
-        {input === 'distancia' && <Stepper label="Distancia" value={meters} onChange={setMeters} step={5} suffix="m" invalid={show('meters')} />}
-        {input === 'cardio' && (
-          <>
-            <Stepper label="Minutos" value={minutes} onChange={setMinutes} step={1} suffix="min" decimal invalid={show('minutes')} />
-            <Stepper label="Distancia (opcional)" value={km} onChange={setKm} step={0.1} suffix="km" decimal />
-            <Stepper label="Calorías (opcional)" value={calories} onChange={setCalories} step={10} suffix="kcal" />
-          </>
-        )}
+        {input === 'tiempo' && <Stepper label="Segundos" value={seconds} onChange={setSeconds} step={5} invalid={show('seconds')} />}
+        {input === 'distancia' && <Stepper label="Metros" value={meters} onChange={setMeters} step={5} invalid={show('meters')} />}
+        {input === 'cardio' && <Stepper label="Minutos" value={minutes} onChange={setMinutes} step={1} decimal invalid={show('minutes')} />}
         {input === 'rondas' && (
           <>
             <Stepper label="Rondas" value={rounds} onChange={setRounds} step={1} invalid={show('rounds')} />
-            {planned.minutes != null && <Stepper label="Minutos" value={minutes} onChange={setMinutes} step={1} suffix="min" decimal />}
+            {planned.minutes != null && <Stepper label="Minutos" value={minutes} onChange={setMinutes} step={1} decimal />}
           </>
         )}
       </div>
 
-      {weightRequired && planned.weightKg == null && <p className="hint">Primera vez: elige un peso con el que hagas las reps en el color objetivo.</p>}
+      {weightRequired && planned.weightKg == null && <p className="hint">Primera vez: elige un peso que te deje en el color objetivo.</p>}
       {tried && invalid && <p className="hint error">Completa los campos marcados.</p>}
 
-      <p className="color-prompt">{input === 'peso_reps' || input === 'reps' ? '¿Cómo ha ido? Toca el color para apuntarla' : '¿Qué tal? Toca el color para apuntarlo'}</p>
       <div className="color-buttons">
         {scale.map((l) => (
           <button

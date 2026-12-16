@@ -15,6 +15,7 @@ export function SettingsView({ data }: { data: AppData }) {
   const { settings, equipment } = data
   const { profile } = settings
   const offline = useOfflineStatus()
+  const unconfirmed = equipment.filter((e) => e.status === 'sin_confirmar' || e.status === 'probable').length
 
   const setProfile = (patch: Partial<Profile>) => db.settings.update('main', { profile: { ...profile, ...patch } })
 
@@ -29,34 +30,24 @@ export function SettingsView({ data }: { data: AppData }) {
   return (
     <section>
       <header className="page-head">
-        <p className="eyebrow">Ajustes</p>
-        <h1>Tu configuración</h1>
+        <h1>Ajustes</h1>
       </header>
 
-      <h2>Perfil</h2>
+      <h2>Peso corporal</h2>
       <div className="form-grid">
         <label>
-          Edad
-          <input type="number" inputMode="numeric" value={profile.age} onChange={(e) => setProfile({ age: Number(e.target.value) })} />
-        </label>
-        <label>
-          Peso inicial (kg)
+          Inicial (kg)
           <input type="number" inputMode="decimal" value={profile.weightKg} onChange={(e) => setProfile({ weightKg: Number(e.target.value) })} />
         </label>
         <label>
-          Peso objetivo (kg)
+          Objetivo (kg)
           <input type="number" inputMode="decimal" value={profile.targetWeightKg} onChange={(e) => setProfile({ targetWeightKg: Number(e.target.value) })} />
         </label>
-        <label>
-          Meses sin entrenar
-          <input type="number" inputMode="numeric" value={profile.monthsOff} onChange={(e) => setProfile({ monthsOff: Number(e.target.value) })} />
-        </label>
       </div>
-      <p className="sub">Lesiones: {profile.injuries.join(', ') || 'ninguna'}</p>
 
       <h2>Unidades</h2>
       <div className="row-between">
-        <span>Unidad por defecto</span>
+        <span>Por defecto</span>
         <div className="unit-toggle big" role="group" aria-label="Unidad por defecto">
           {(['kg', 'lb'] as const).map((u) => (
             <button key={u} type="button" className={u === settings.defaultUnit ? 'active' : ''} aria-pressed={u === settings.defaultUnit} onClick={() => setDefaultUnit(u)}>
@@ -65,9 +56,9 @@ export function SettingsView({ data }: { data: AppData }) {
           ))}
         </div>
       </div>
-      <p className="sub">Cada ejercicio tiene además su propio botón kg | lb en la pantalla de Hoy. Internamente todo se guarda en kg.</p>
+      <p className="sub">Cada máquina recuerda la suya: cámbiala junto al peso durante la sesión.</p>
       <button className="secondary" onClick={applyUnitToAll}>
-        Poner todos los ejercicios en {settings.defaultUnit}
+        Poner todo en {settings.defaultUnit}
       </button>
 
       <h2>Escala de esfuerzo</h2>
@@ -83,36 +74,35 @@ export function SettingsView({ data }: { data: AppData }) {
         ))}
       </ul>
 
-      <h2>Material del gimnasio</h2>
-      <p className="sub">Márcalo el primer día. Lo que no haya se sustituirá por una alternativa (a partir del paso 6).</p>
-      <ul className="equipment">
-        {equipment.map((item) => (
-          <li key={item.id} className={`eq-${item.status}`}>
-            <span>{item.name}</span>
-            <select value={item.status} onChange={(e) => db.equipment.update(item.id, { status: e.target.value as EquipmentStatus })} aria-label={`Estado de ${item.name}`}>
-              {Object.entries(STATUS_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </li>
-        ))}
-      </ul>
-
       <h2>Copia de seguridad</h2>
       <BackupSection />
 
-      <h2>Modo sin conexión</h2>
+      <details className="session-card settings-more">
+        <summary>
+          <span>Material del gimnasio</span>
+          {unconfirmed > 0 && <span className="sub">{unconfirmed} por confirmar</span>}
+        </summary>
+        <ul className="equipment">
+          {equipment.map((item) => (
+            <li key={item.id} className={`eq-${item.status}`}>
+              <span>{item.name}</span>
+              <select value={item.status} onChange={(e) => db.equipment.update(item.id, { status: e.target.value as EquipmentStatus })} aria-label={`Estado de ${item.name}`}>
+                {Object.entries(STATUS_LABEL).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </li>
+          ))}
+        </ul>
+      </details>
+
       <p className={`offline-status offline-${offline}`} role="status">
         <span className="offline-dot" aria-hidden="true" />
         {OFFLINE_LABEL[offline]}
       </p>
-      <p className="sub">
-        En iPhone, ábrela desde el icono de inicio con internet la primera vez. La versión de Safari y la del icono guardan sus datos por separado.
-      </p>
-
-      <p className="sub footer-note">Datos guardados solo en este móvil · versión de datos {settings.seedVersion}</p>
+      <p className="sub footer-note">Datos guardados solo en este móvil · v{settings.seedVersion}</p>
     </section>
   )
 }

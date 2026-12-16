@@ -12,11 +12,19 @@ import { TodayView } from './views/TodayView'
 
 type Tab = 'hoy' | 'programa' | 'progreso' | 'ajustes'
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'hoy', label: 'Hoy', icon: '🏋️' },
-  { id: 'programa', label: 'Programa', icon: '🗓️' },
-  { id: 'progreso', label: 'Progreso', icon: '📈' },
-  { id: 'ajustes', label: 'Ajustes', icon: '⚙️' },
+/** Iconos de línea (trazos SVG de 24×24). */
+const ICONS: Record<Tab, string> = {
+  hoy: 'M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11',
+  programa: 'M4 6.5h16v13H4zM4 10.5h16M8.5 4v4M15.5 4v4',
+  progreso: 'M4 19.5h16M6 15l4-4 3 3 5-6',
+  ajustes: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+}
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'hoy', label: 'Hoy' },
+  { id: 'programa', label: 'Programa' },
+  { id: 'progreso', label: 'Progreso' },
+  { id: 'ajustes', label: 'Ajustes' },
 ]
 
 export default function App() {
@@ -67,7 +75,9 @@ export default function App() {
       <nav className="tabbar" aria-label="Secciones">
         {TABS.map((t) => (
           <button key={t.id} className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
-            <span aria-hidden="true">{t.icon}</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={ICONS[t.id]} />
+            </svg>
             {t.label}
           </button>
         ))}

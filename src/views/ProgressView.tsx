@@ -20,9 +20,7 @@ export function ProgressView({ data }: { data: AppData }) {
   return (
     <section>
       <header className="page-head">
-        <p className="eyebrow">Progreso</p>
-        <h1>Tus marcas a superar</h1>
-        <p className="sub">Gráficas e histórico completo llegan en el paso 4.</p>
+        <h1>Progreso</h1>
       </header>
 
       <div className="stat-card">
@@ -38,7 +36,7 @@ export function ProgressView({ data }: { data: AppData }) {
         </div>
       </div>
 
-      <h2>Antiguas marcas (de tu hoja)</h2>
+      <h2>Marcas a superar</h2>
       <ul className="marks">
         {old.map((b) => {
           const ex = data.exercises.get(b.exerciseId)

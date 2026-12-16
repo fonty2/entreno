@@ -11,7 +11,7 @@ export function RestBar({ rest }: { rest: RestTimer }) {
       <div className="rest-progress" style={{ transform: `scaleX(${Math.min(1, Math.max(0, progress))})` }} />
       <div className="rest-content">
         <div className="rest-info">
-          <span className="rest-label">{finished ? '¡A por la siguiente!' : `Descanso · ${timer.label}`}</span>
+          <span className="rest-label">{finished ? '¡A por la siguiente!' : timer.label === 'siguiente ejercicio' ? 'Descanso · cambio de ejercicio' : 'Descanso'}</span>
           <span className="rest-clock">{finished ? '0:00' : formatClock(remainingSec)}</span>
         </div>
         <div className="rest-actions">
