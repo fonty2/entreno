@@ -69,6 +69,13 @@ function loggedText(s: SetLog, planned: PlannedExercise, exercise: Exercise, uni
   }
 }
 
+/** "3 min", "1:30 min"… */
+function restText(sec: number): string {
+  const m = Math.floor(sec / 60)
+  const s = sec % 60
+  return s === 0 ? `${m} min` : m === 0 ? `${s} s` : `${m}:${String(s).padStart(2, '0')} min`
+}
+
 /** Valores a precargar: si la serie anterior era igual en el plan, se copia lo que hiciste en ella. */
 function prefillFor(planned: PlannedExercise, i: number, sets: SetLog[], exercise: Exercise): SetPrefill {
   const p = planned.sets[i]
@@ -109,6 +116,9 @@ export function ExerciseCard({ sessionId, planned, exercise, state, exercises, s
   const isCircuit = !!planned.circuit
   const showUnit = planned.input === 'peso_reps' || (planned.input === 'distancia' && exercise.loadType === 'externo')
   const circuitIds = planned.circuit ?? []
+  // Calentamiento y cardio: no se apunta nada, solo "Hecho" (el tiempo da igual).
+  const quick = planned.input === 'cardio'
+  const markDone = (i: number) => void save(i, { seconds: Math.round((planned.sets[i].minutes ?? 0) * 60) })
   const notes = [
     exercise.elbowSensitive && 'Ojo codo',
     exercise.needsSafety && 'Con seguridad',
@@ -145,7 +155,10 @@ export function ExerciseCard({ sessionId, planned, exercise, state, exercises, s
       <button type="button" className="ex-head" onClick={onToggle} aria-expanded={expanded}>
         <span className="ex-title">
           <span className="ex-name">{isCircuit ? 'Circuito funcional' : exercise.name}</span>
-          <span className="ex-scheme">{planned.schemeText}</span>
+          <span className="ex-scheme">
+            {planned.schemeText}
+            {planned.restSec > 0 && ` · descanso ${restText(planned.restSec)}`}
+          </span>
         </span>
         <span className="ex-progress">{skipped ? 'Saltado' : complete ? '✓' : `${doneCount}/${total}`}</span>
       </button>
@@ -165,6 +178,27 @@ export function ExerciseCard({ sessionId, planned, exercise, state, exercises, s
               {planned.sets.map((p, i) => {
                 const logged = sets.find((s) => s.setIndex === i)
                 const label = p.tag === 'top' ? 'Top' : p.tag === 'backoff' ? 'B-O' : String(i + 1)
+                if (logged && editing === i && quick) {
+                  return (
+                    <li key={i} className="set-item editing">
+                      <div className="editor-actions">
+                        <button type="button" className="link-btn" onClick={() => setEditing(null)}>
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          className="link-btn danger"
+                          onClick={() => {
+                            if (logged.id != null) void deleteSet(db, logged.id)
+                            setEditing(null)
+                          }}
+                        >
+                          Desmarcar
+                        </button>
+                      </div>
+                    </li>
+                  )
+                }
                 if (logged && editing === i) {
                   return (
                     <li key={i} className="set-item editing">
@@ -204,6 +238,15 @@ export function ExerciseCard({ sessionId, planned, exercise, state, exercises, s
                     </li>
                   )
                 }
+                if (i === firstPending && editing === null && quick) {
+                  return (
+                    <li key={i} className="set-item current">
+                      <button type="button" className="cta done-btn" onClick={() => markDone(i)}>
+                        Hecho
+                      </button>
+                    </li>
+                  )
+                }
                 if (i === firstPending && editing === null) {
                   const target = p.target ? effortLevel(scale, p.target) : undefined
                   return (
@@ -236,9 +279,11 @@ export function ExerciseCard({ sessionId, planned, exercise, state, exercises, s
 
           {!skipped && (
             <div className="ex-actions">
-              <button type="button" className="link-btn" onClick={() => addPlannedSet(db, sessionId, planned.slotIndex)}>
-                + Serie
-              </button>
+              {!quick && (
+                <button type="button" className="link-btn" onClick={() => addPlannedSet(db, sessionId, planned.slotIndex)}>
+                  + Serie
+                </button>
+              )}
               {total > 1 && firstPending !== -1 && (
                 <button type="button" className="link-btn" onClick={() => removePlannedSet(db, sessionId, planned.slotIndex)}>
                   − Serie

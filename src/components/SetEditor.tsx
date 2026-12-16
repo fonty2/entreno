@@ -77,8 +77,7 @@ export function SetEditor({ exercise, input, planned, prefill, unit, scale, curr
     if (input === 'rondas') {
       const n = parseNum(rounds)
       if (n != null) values.rounds = n
-      const m = parseNum(minutes)
-      if (m != null && m > 0) values.seconds = Math.round(m * 60)
+      if (planned.minutes != null) values.seconds = Math.round(planned.minutes * 60)
     }
     onSave(values)
   }
@@ -105,12 +104,7 @@ export function SetEditor({ exercise, input, planned, prefill, unit, scale, curr
         {input === 'tiempo' && <Stepper label="Segundos" value={seconds} onChange={setSeconds} step={5} invalid={show('seconds')} />}
         {input === 'distancia' && <Stepper label="Metros" value={meters} onChange={setMeters} step={5} invalid={show('meters')} />}
         {input === 'cardio' && <Stepper label="Minutos" value={minutes} onChange={setMinutes} step={1} decimal invalid={show('minutes')} />}
-        {input === 'rondas' && (
-          <>
-            <Stepper label="Rondas" value={rounds} onChange={setRounds} step={1} invalid={show('rounds')} />
-            {planned.minutes != null && <Stepper label="Minutos" value={minutes} onChange={setMinutes} step={1} decimal />}
-          </>
-        )}
+        {input === 'rondas' && <Stepper label="Rondas" value={rounds} onChange={setRounds} step={1} invalid={show('rounds')} />}
       </div>
 
       {weightRequired && planned.weightKg == null && <p className="hint">Primera vez: elige un peso que te deje en el color objetivo.</p>}
