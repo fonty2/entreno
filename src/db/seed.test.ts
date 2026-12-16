@@ -56,4 +56,23 @@ describe('datos iniciales', () => {
     expect((await db.settings.get('main'))?.rotationIndex).toBe(3)
     expect(await db.benchmarks.count()).toBe(benchmarks)
   })
+
+  it('v1 → v2: el curl femoral tumbado pasa a sentado (tope 40 kg)', async () => {
+    const db = freshDb()
+    await seedIfNeeded(db)
+    // Simula una base de datos de la versión 1, con la máquina tumbada.
+    await db.equipment.add({ id: 'curl_femoral_tumbado' as never, name: 'Curl femoral tumbado', status: 'si' })
+    await db.exerciseStates.delete('curl_femoral_sentado')
+    await db.settings.update('main', { seedVersion: 1 })
+
+    expect(await seedIfNeeded(db)).toBe('actualizada')
+    expect(await db.equipment.get('curl_femoral_tumbado' as never)).toBeUndefined()
+    expect((await db.equipment.get('curl_femoral_sentado'))?.status).toBe('si')
+    expect((await db.exercises.get('curl_femoral_sentado'))?.maxKg).toBe(40)
+    expect((await db.exerciseStates.get('curl_femoral_sentado'))?.nextWeightKg).toBe(30)
+    const program = await db.programs.get('ciclo-1')
+    const slots = program!.sessions.flatMap((s) => s.slots.map((x) => x.exerciseId))
+    expect(slots).toContain('curl_femoral_sentado')
+    expect(slots).not.toContain('curl_femoral_tumbado')
+  })
 })

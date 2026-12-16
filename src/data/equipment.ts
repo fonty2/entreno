@@ -13,7 +13,7 @@ export const EQUIPMENT: EquipmentItem[] = [
   { id: 'cuerda_polea', name: 'Cuerda para polea', status: 'probable' },
   { id: 'jalon', name: 'Máquina de jalón', status: 'si' },
   { id: 'prensa', name: 'Prensa de piernas', status: 'si' },
-  { id: 'curl_femoral_tumbado', name: 'Curl femoral tumbado', status: 'si' },
+  { id: 'curl_femoral_sentado', name: 'Curl femoral sentado (máx. 40 kg)', status: 'si' },
   { id: 'extension_cuadriceps', name: 'Extensión de cuádriceps', status: 'si' },
   { id: 'barra_dominadas', name: 'Barra de dominadas', status: 'si' },
   { id: 'paralelas', name: 'Paralelas (fondos)', status: 'probable' },

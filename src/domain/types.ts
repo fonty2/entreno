@@ -29,7 +29,7 @@ export type EquipmentId =
   | 'cuerda_polea'
   | 'jalon'
   | 'prensa'
-  | 'curl_femoral_tumbado'
+  | 'curl_femoral_sentado'
   | 'extension_cuadriceps'
   | 'barra_dominadas'
   | 'paralelas'
@@ -97,6 +97,8 @@ export interface Exercise {
   elbowSensitive?: boolean
   /** Usar correas cuando el agarre limite. */
   useStraps?: boolean
+  /** Peso máximo de la máquina (kg). Al llegar, se progresa con reps, tempo o a una pierna. */
+  maxKg?: number
   notes?: string
 }
 

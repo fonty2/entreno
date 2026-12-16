@@ -155,25 +155,41 @@ describe('principales en otros bloques', () => {
 })
 
 describe('accesorios: doble progresión', () => {
-  const curl = state('curl_femoral_tumbado', { nextWeightKg: 35 }) // 3×10–15 · En su punto
+  const curl = state('curl_femoral_sentado', { nextWeightKg: 35 }) // 3×10–15 · En su punto
 
   it('todas al máximo sin pasar de En su punto → sube un salto y vuelve al mínimo', () => {
-    const r = run('PA', 'curl_femoral_tumbado', curl, [[35, 15, 2], [35, 15, 3], [35, 15, 3]])
+    const r = run('PA', 'curl_femoral_sentado', curl, [[35, 15, 2], [35, 15, 3], [35, 15, 3]])
     expect(r.decision).toMatchObject({ action: 'sube', toKg: 37.5, nextReps: 10 })
   })
 
   it('sin llegar al máximo → repite e intenta una rep más', () => {
-    const r = run('PA', 'curl_femoral_tumbado', curl, [[35, 13, 3], [35, 12, 3], [35, 12, 4]])
+    const r = run('PA', 'curl_femoral_sentado', curl, [[35, 13, 3], [35, 12, 3], [35, 12, 4]])
     expect(r.decision).toMatchObject({ action: 'repite', toKg: 35, nextReps: 13 })
-    expect(plan('PA', 'curl_femoral_tumbado', { ...curl, nextReps: 13 }).sets[0].reps).toBe(13)
+    expect(plan('PA', 'curl_femoral_sentado', { ...curl, nextReps: 13 }).sets[0].reps).toBe(13)
   })
 
   it('por debajo del mínimo dos veces seguidas → baja 10 %', () => {
-    const r1 = run('PA', 'curl_femoral_tumbado', curl, [[35, 10, 4], [35, 9, 5], [35, 8, 5]])
+    const r1 = run('PA', 'curl_femoral_sentado', curl, [[35, 10, 4], [35, 9, 5], [35, 8, 5]])
     expect(r1.decision).toMatchObject({ action: 'repite', nextReps: 10 })
     expect(r1.patch.failStreak).toBe(1)
-    const r2 = run('PA', 'curl_femoral_tumbado', { ...curl, failStreak: 1 }, [[35, 10, 4], [35, 9, 5], [35, 8, 5]])
+    const r2 = run('PA', 'curl_femoral_sentado', { ...curl, failStreak: 1 }, [[35, 10, 4], [35, 9, 5], [35, 8, 5]])
     expect(r2.decision).toMatchObject({ action: 'baja', toKg: 32.5 })
+  })
+
+  it('tope de la máquina (curl sentado, 40 kg): nunca propone más', () => {
+    const near = state('curl_femoral_sentado', { nextWeightKg: 37.5 })
+    const r1 = run('PA', 'curl_femoral_sentado', near, [[37.5, 15, 1], [37.5, 15, 1], [37.5, 15, 1]])
+    expect(r1.decision?.toKg).toBe(40) // la subida doble (42,5) se queda en 40
+    expect(r1.decision?.reason).toMatch(/Tope de la máquina/)
+
+    const atMax = state('curl_femoral_sentado', { nextWeightKg: 40 })
+    const r2 = run('PA', 'curl_femoral_sentado', atMax, [[40, 15, 3], [40, 15, 3], [40, 15, 3]])
+    expect(r2.decision).toMatchObject({ action: 'mantiene', toKg: 40, nextReps: 15 })
+    expect(r2.decision?.reason).toMatch(/una pierna/)
+
+    // En el tope sin llegar al máximo de reps: sigue la doble progresión normal.
+    const r3 = run('PA', 'curl_femoral_sentado', atMax, [[40, 12, 3], [40, 11, 3], [40, 11, 3]])
+    expect(r3.decision).toMatchObject({ action: 'repite', toKg: 40, nextReps: 12 })
   })
 
   it('máquina en libras: sube de 5 en 5 lb', () => {
@@ -247,7 +263,7 @@ describe('otros', () => {
   })
 
   it('deduce el esquema de sesiones guardadas antes del motor', () => {
-    const p = plan('PA', 'curl_femoral_tumbado', state('curl_femoral_tumbado', { nextWeightKg: 35 }))
+    const p = plan('PA', 'curl_femoral_sentado', state('curl_femoral_sentado', { nextWeightKg: 35 }))
     expect(planMode({ ...p, mode: undefined })).toBe('doble_progresion')
     const top = plan('PA', 'sentadilla', state('sentadilla', { nextWeightKg: 100 }), 9)
     expect(planMode({ ...top, mode: undefined })).toBe('top_backoff')

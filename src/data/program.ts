@@ -26,7 +26,7 @@ export const PROGRAM: ProgramTemplate = {
         principal('sentadilla'),
         { exerciseId: 'peso_muerto_rumano', scheme: fijo(3, 8, 3), restSec: 150 },
         { exerciseId: 'prensa', scheme: rango(3, 10, 12), restSec: 120 },
-        { exerciseId: 'curl_femoral_tumbado', scheme: rango(3, 10, 15), restSec: 90 },
+        { exerciseId: 'curl_femoral_sentado', scheme: rango(3, 10, 15), restSec: 90 },
         { exerciseId: 'rueda_abdominal', scheme: { mode: 'max_reps', sets: 3, repMin: 6, repMax: 10 }, restSec: 90 },
         { exerciseId: 'bici', scheme: { mode: 'intervalos', rounds: 10, workSec: 30, restSec: 30, extraMin: 2 }, note: 'Finisher: 30" fuerte / 30" suave (o remo) + 2\' suaves' },
       ],

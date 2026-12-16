@@ -239,6 +239,7 @@ export function progress(input: ProgressionInput): ProgressionResult {
     else if (mode === 'max_reps') out = repsOnly(ctx)
   }
   if (!out) return { patch }
+  out = capToMachine(ctx, out, mode)
 
   // Estado del ejercicio.
   if (out.toKg !== undefined) {
@@ -262,6 +263,27 @@ export function progress(input: ProgressionInput): ProgressionResult {
       nextReps: out.nextReps,
       reason: out.reason,
     },
+  }
+}
+
+/**
+ * Tope de la máquina (p. ej. curl femoral sentado, 40 kg): nunca propone más.
+ * Si ya estás en el tope y tocaba subir, se queda ahí y progresas con tempo o a una pierna.
+ */
+function capToMachine(ctx: Ctx, out: Outcome, mode: SetScheme['mode']): Outcome {
+  const max = ctx.exercise.maxKg
+  if (max == null || ctx.exercise.loadType !== 'externo' || out.toKg == null || out.toKg <= max + 0.01) return out
+  const atMax = out.fromKg != null && out.fromKg >= max - 0.01
+  if (!atMax) return { ...out, toKg: max, reason: `${out.reason} (Tope de la máquina: ${ctx.fmt(max)}.)` }
+  const p0 = ctx.planned.sets[0]
+  const topReps = mode === 'doble_progresion' ? (p0?.repRange?.[1] ?? p0?.reps) : undefined
+  return {
+    action: 'mantiene',
+    fromKg: out.fromKg,
+    toKg: max,
+    nextReps: topReps,
+    failStreak: 0,
+    reason: `Estás en el tope de la máquina (${ctx.fmt(max)}): para seguir progresando, baja en 3 segundos o hazlo a una pierna.`,
   }
 }
 

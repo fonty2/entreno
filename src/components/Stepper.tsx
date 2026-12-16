@@ -7,6 +7,8 @@ interface Props {
   onChange: (v: string) => void
   step: number
   min?: number
+  /** Tope (p. ej. el peso máximo de la máquina). */
+  max?: number
   /** Unidad: va junto a la etiqueta, nunca dentro del número (así no se montan). */
   suffix?: string
   /** Algo a la derecha de la etiqueta (p. ej. el botón kg | lb). */
@@ -17,10 +19,10 @@ interface Props {
 }
 
 /** Campo numérico con botones − / + grandes (para usar con una mano y guantes). */
-export function Stepper({ label, value, onChange, step, min = 0, suffix, extra, placeholder, decimal, invalid }: Props) {
+export function Stepper({ label, value, onChange, step, min = 0, max, suffix, extra, placeholder, decimal, invalid }: Props) {
   const bump = (dir: 1 | -1) => {
     const current = parseNum(value) ?? 0
-    const next = Math.max(min, Math.round((current + dir * step) * 1000) / 1000)
+    const next = Math.min(max ?? Infinity, Math.max(min, Math.round((current + dir * step) * 1000) / 1000))
     onChange(numToField(next))
   }
   return (

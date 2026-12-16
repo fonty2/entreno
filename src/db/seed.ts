@@ -9,7 +9,7 @@ import {
   STARTING_WEIGHTS_KG,
 } from '../data/initialState'
 import { PROGRAM } from '../data/program'
-import type { ExerciseState } from '../domain/types'
+import type { EquipmentId, ExerciseState } from '../domain/types'
 import type { EntrenoDB } from './db'
 
 function initialState(exerciseId: string): ExerciseState {
@@ -49,6 +49,8 @@ export async function seedIfNeeded(db: EntrenoDB, today = new Date().toISOString
       await db.settings.put(defaultSettings())
       await db.bodyWeights.add({ date: today, kg: defaultSettings().profile.weightKg })
     } else {
+      // v2: ya no hay curl femoral tumbado (el sentado lo sustituye).
+      if (settings.seedVersion < 2) await db.equipment.delete('curl_femoral_tumbado' as EquipmentId)
       await db.settings.update('main', { seedVersion: SEED_VERSION })
     }
   })

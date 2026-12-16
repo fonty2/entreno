@@ -3,7 +3,8 @@ import type { Benchmark, Settings } from '../domain/types'
 import { KG_PER_LB } from '../domain/units'
 
 /** Sube este número cuando cambie el catálogo o el programa: la app lo actualizará sin borrar tus registros. */
-export const SEED_VERSION = 1
+/** 2: curl femoral tumbado → sentado (el gimnasio solo tiene sentado, tope 40 kg). */
+export const SEED_VERSION = 2
 
 /**
  * Pesos de la semana 1 (≈60 % de tus antiguos pesos de trabajo), en kg.
@@ -24,7 +25,7 @@ export const STARTING_WEIGHTS_KG: Record<string, number | null> = {
   jalon_prono: 35,
   jalon_neutro: 35,
   prensa: 70,
-  curl_femoral_tumbado: 35,
+  curl_femoral_sentado: 30,
   extension_cuadriceps: 35,
   zancadas_mancuernas: 10,
   elevaciones_laterales: 4,

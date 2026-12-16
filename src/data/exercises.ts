@@ -34,10 +34,10 @@ export const EXERCISES: Exercise[] = [
 
   // ── Pierna (accesorios) ─────────────────────────────────────
   ex({ id: 'prensa', name: 'Prensa de piernas', pattern: 'sentadilla', role: 'accesorio', equipment: ['prensa'], step: PRENSA, alternatives: ['sentadilla_goblet'] }),
-  ex({ id: 'curl_femoral_tumbado', name: 'Curl femoral tumbado', pattern: 'aislamiento', role: 'accesorio', equipment: ['curl_femoral_tumbado'], alternatives: ['peso_muerto_rumano_mancuernas'], notes: 'El sentado no: "la máquina es terrible".' }),
+  ex({ id: 'curl_femoral_sentado', name: 'Curl femoral sentado', pattern: 'aislamiento', role: 'accesorio', equipment: ['curl_femoral_sentado'], maxKg: 40, alternatives: ['peso_muerto_rumano_mancuernas'] }),
   ex({ id: 'extension_cuadriceps', name: 'Extensión de cuádriceps', pattern: 'aislamiento', role: 'accesorio', equipment: ['extension_cuadriceps'], alternatives: ['zancadas_mancuernas'] }),
   ex({ id: 'zancadas_mancuernas', name: 'Zancadas con mancuernas', pattern: 'unilateral', role: 'accesorio', equipment: ['mancuernas'], step: MANCUERNA, perHand: true, alternatives: ['prensa'] }),
-  ex({ id: 'peso_muerto_rumano_mancuernas', name: 'Peso muerto rumano con mancuernas', pattern: 'bisagra', role: 'accesorio', equipment: ['mancuernas'], step: MANCUERNA, perHand: true, useStraps: true, elbowSensitive: true, alternatives: ['curl_femoral_tumbado'] }),
+  ex({ id: 'peso_muerto_rumano_mancuernas', name: 'Peso muerto rumano con mancuernas', pattern: 'bisagra', role: 'accesorio', equipment: ['mancuernas'], step: MANCUERNA, perHand: true, useStraps: true, elbowSensitive: true, alternatives: ['curl_femoral_sentado'] }),
   ex({ id: 'sentadilla_goblet', name: 'Sentadilla goblet', pattern: 'sentadilla', role: 'accesorio', equipment: ['mancuernas'], step: MANCUERNA, alternatives: ['prensa'] }),
 
   // ── Empuje (accesorios) ─────────────────────────────────────

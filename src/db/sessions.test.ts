@@ -68,11 +68,11 @@ describe('sesión en curso', () => {
     const { id, plan } = await start(db, 'PA')
     const squat = plan.find((p) => p.exerciseId === 'sentadilla')!
     const rdl = plan.find((p) => p.exerciseId === 'peso_muerto_rumano')!
-    const curl = plan.find((p) => p.exerciseId === 'curl_femoral_tumbado')!
+    const curl = plan.find((p) => p.exerciseId === 'curl_femoral_sentado')!
     for (let i = 0; i < 3; i++) {
       await saveSet(db, { sessionId: id, exerciseId: 'sentadilla', slotIndex: squat.slotIndex, setIndex: i, kind: 'efectiva', weightKg: 60, reps: 8, level: 1 })
       await saveSet(db, { sessionId: id, exerciseId: 'peso_muerto_rumano', slotIndex: rdl.slotIndex, setIndex: i, kind: 'efectiva', weightKg: 65, reps: 8, level: 3 })
-      await saveSet(db, { sessionId: id, exerciseId: 'curl_femoral_tumbado', slotIndex: curl.slotIndex, setIndex: i, kind: 'efectiva', weightKg: 30, reps: 12, level: 3 })
+      await saveSet(db, { sessionId: id, exerciseId: 'curl_femoral_sentado', slotIndex: curl.slotIndex, setIndex: i, kind: 'efectiva', weightKg: 30, reps: 12, level: 3 })
     }
     await finishSession(db, id, DEFAULT_EFFORT_SCALE)
     // Sentadilla todo Fácil en reentrada: subida doble (+10 kg).
@@ -84,14 +84,14 @@ describe('sesión en curso', () => {
     // Rumano con más peso del sugerido y en su objetivo: sube desde el que usaste.
     expect((await db.exerciseStates.get('peso_muerto_rumano'))?.nextWeightKg).toBe(67.5)
     // Curl femoral 3×12 de un rango 10–15: repite e intenta 13.
-    const curlState = (await db.exerciseStates.get('curl_femoral_tumbado'))!
+    const curlState = (await db.exerciseStates.get('curl_femoral_sentado'))!
     expect(curlState.nextWeightKg).toBe(30)
     expect(curlState.nextReps).toBe(13)
     const decisions = (await db.sessions.get(id))!.progression!
     expect(decisions.map((d) => [d.exerciseId, d.action])).toEqual([
       ['sentadilla', 'sube'],
       ['peso_muerto_rumano', 'sube'],
-      ['curl_femoral_tumbado', 'repite'],
+      ['curl_femoral_sentado', 'repite'],
     ])
   })
 

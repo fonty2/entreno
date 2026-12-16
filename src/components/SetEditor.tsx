@@ -94,6 +94,7 @@ export function SetEditor({ exercise, input, planned, prefill, unit, scale, curr
             value={weight}
             onChange={setWeight}
             step={exercise.step[unit]}
+            max={exercise.maxKg != null && !assisted ? displayWeight(exercise.maxKg, unit, exercise.step) : undefined}
             extra={<UnitToggle exerciseId={exercise.id} unit={unit} />}
             placeholder={planned.weightKg == null && !assisted ? '¿?' : '0'}
             decimal
